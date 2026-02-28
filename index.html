@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生坐标与精神原型测试</title>
+    <!-- 引入 ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1, h2 { text-align: center; }
+        h1 { font-size: 1.8rem; margin-bottom: 10px; }
+        p.subtitle { text-align: center; color: var(--text-dim); margin-bottom: 40px; }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            margin: 15px 0;
+            background: #334155;
+            color: white;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);
+        }
+
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 结果页样式 */
+        .result-header { text-align: center; margin-bottom: 20px; }
+        .archetype-name { font-size: 2.5rem; font-weight: bold; color: var(--primary); margin: 10px 0; }
+        .keywords { font-size: 0.9rem; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+        .metaphor { font-style: italic; color: #cbd5e1; border-left: 4px solid var(--primary); padding-left: 15px; margin: 20px 0; line-height: 1.6; }
+        .advice { background: rgba(99, 102, 241, 0.1); padding: 15px; border-radius: 8px; text-align: center; margin-top: 20px; font-weight: bold; color: #818cf8; }
+        
+        #chart-container {
+            width: 100%;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #334155;
+            margin-bottom: 30px;
+            border-radius: 2px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 欢迎页 -->
+    <div id="welcome-screen">
+        <h1>🔍 人生坐标与精神原型</h1>
+        <p class="subtitle">在复杂的宇宙中，定位你的精神引力场。</p>
+        <div style="text-align: center;">
+            <svg width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+        </div>
+        <button class="btn" style="text-align: center; margin-top: 40px; background: var(--primary);" onclick="startTest()">开始探索</button>
+    </div>
+
+    <!-- 答题页 -->
+    <div id="quiz-screen" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <h2 id="question-text">问题加载中...</h2>
+        <div id="options-container"></div>
+    </div>
+
+    <!-- 结果页 -->
+    <div id="result-screen" class="hidden fade-in">
+        <div class="result-header">
+            <div class="keywords" id="res-keywords">KEYWORD 1 / KEYWORD 2</div>
+            <div class="archetype-name" id="res-name">原型名称</div>
+        </div>
+        
+        <div id="chart-container"></div>
+        
+        <p class="metaphor" id="res-metaphor">核心隐喻...</p>
+        
+        <div class="advice" id="res-advice">给当下的箴言...</div>
+
+        <button class="btn" onclick="location.reload()" style="margin-top: 30px; text-align: center;">重新测试</button>
+    </div>
+</div>
+
+<script>
+    // 题目数据库
+    const questions = [
+        {
+            text: "当你感到能量耗尽时，哪种方式最能让你「回血」？",
+            options: [
+                { text: "独处，关掉手机，进入完全的静默。", scores: { intro: 2, clarity: 1 } },
+                { text: "找亲密的朋友深度聊天，倾诉与被倾诉。", scores: { empathy: 2, connection: 1 } },
+                { text: "去运动、去疯玩，让身体动起来。", scores: { energy: 2, adventure: 1 } },
+                { text: "整理房间或规划接下来的行程，找回秩序感。", scores: { control: 2, order: 1 } }
+            ]
+        },
+        {
+            text: "面对一个全新的、未知的挑战，你的第一反应通常是？",
+            options: [
+                { text: "兴奋，立刻构思各种可能，不在乎失败。", scores: { adventure: 2, freedom: 1 } },
+                { text: "谨慎，先分析风险，制定保底方案。", scores: { control: 2, logic: 1 } },
+                { text: "焦虑，但会为了责任硬着头皮上。", scores: { empathy: 1, focus: 1 } },
+                { text: "淡定，相信车到山前必有路。", scores: { clarity: 2, freedom: 1 } }
+            ]
+        },
+        {
+            text: "做重大决定时，你内心深处更依赖什么？",
+            options: [
+                { text: "逻辑与利弊分析，数据不会骗人。", scores: { logic: 2, control: 1 } },
+                { text: "直觉与感受，心里的那个声音最重要。", scores: { freedom: 1, intro: 1 } },
+                { text: "这个决定对周围人的影响，我不希望有人受伤。", scores: { empathy: 2, connection: 2 } },
+                { text: "这个决定是否符合我长期的目标和野心。", scores: { focus: 2, energy: 1 } }
+            ]
+        },
+        {
+            text: "你更倾向于过一种怎样的生活节奏？",
+            options: [
+                { text: "像钟表一样精准，高效，充满成就感。", scores: { control: 2, focus: 1 } },
+                { text: "像河流一样，顺势而为，不强求。", scores: { clarity: 1, freedom: 2 } },
+                { text: "像火焰一样，燃烧自己，追求极致的体验。", scores: { energy: 2, adventure: 1 } },
+                { text: "像大树一样，扎根一处，守护身边的人。", scores: { connection: 2, empathy: 1 } }
+            ]
+        },
+        // 压轴题：权重最高
+        {
+            text: "如果要用一个词形容你理想的人生状态，那是什么？",
+            options: [
+                { text: "A. 松弛 (Relaxed) - 自在如风，允许发生", type: "Freedom" },
+                { text: "B. 极致 (Extreme) - 登峰造极，强度生命", type: "Power" },
+                { text: "C. 连接 (Connection) - 深度羁绊，不再孤单", type: "Love" },
+                { text: "D. 掌控 (Control) - 秩序井然，拥有规则", type: "Order" },
+                { text: "E. 探索 (Exploration) - 永远在路，拒绝定义", type: "Change" },
+                { text: "F. 通透 (Clarity) - 看清因果，内心澄明", type: "Wisdom" }
+            ]
+        }
+    ];
+
+    // 8种结果配置
+    const results = {
+        "Wilderness Walker": {
+            name: "旷野漫游者",
+            keywords: "松弛 / 自由",
+            metaphor: "一阵穿过山谷的风，不属于任何叶子，却抚摸过整片森林。",
+            advice: "不必追问意义，因为你存在的本身就是自由的证明。",
+            baseStats: [90, 20, 50, 40, 60, 80] // 自由, 掌控, 共情, 专注, 内省, 冒险
+        },
+        "Order Architect": {
+            name: "秩序铸造师",
+            keywords: "掌控 / 精密",
+            metaphor: "精密的钟表齿轮，在混乱的宇宙中构建属于自己的引力场。",
+            advice: "真正的安全感，不是没有风浪，而是你拥有造船的能力。",
+            baseStats: [30, 95, 40, 90, 60, 20]
+        },
+        "Soul Resonator": {
+            name: "灵魂共振者",
+            keywords: "连接 / 温暖",
+            metaphor: "森林深处的篝火，温暖自己，也照亮迷途的旅人。",
+            advice: "去爱具体的人，去触摸真实的树皮，世界会给你回音。",
+            baseStats: [50, 30, 95, 40, 70, 40]
+        },
+        "Peak Climber": {
+            name: "孤峰攀登者",
+            keywords: "极致 / 成就",
+            metaphor: "破冰前行的破冰船，为了那唯一的航道，不惜撞碎坚冰。",
+            advice: "山顶的风景很美，但别忘了，爬山的过程也是生命的一部分。",
+            baseStats: [40, 80, 20, 95, 50, 70]
+        },
+        "Wise Hermit": {
+            name: "智慧隐修者",
+            keywords: "通透 / 内省",
+            metaphor: "平静的湖面，映照万物却不留痕迹。",
+            advice: "向外看的人在做梦，向内看的人已觉醒。",
+            baseStats: [70, 40, 50, 60, 95, 20]
+        },
+        "Boundless Explorer": {
+            name: "无界探险家",
+            keywords: "探索 / 裂变",
+            metaphor: "一颗正在裂变的种子，渴望冲破土壤，哪怕外面是暴雨。",
+            advice: "恐惧不是墙，而是门，推开它，你就拓展了世界的边界。",
+            baseStats: [85, 30, 40, 70, 40, 95]
+        },
+        "Gentle Guardian": {
+            name: "温暖守护者",
+            keywords: "守护 / 责任",
+            metaphor: "坚固的堤坝，温柔地环抱水源，滋养一方土地。",
+            advice: "照顾好别人之前，请确认你自己也是满盈的。",
+            baseStats: [30, 70, 90, 60, 50, 20]
+        },
+        "Lucid Observer": {
+            name: "澄明观察者",
+            keywords: "旁观 / 理性",
+            metaphor: "高空盘旋的鹰，俯瞰众生忙碌，心中自有经纬。",
+            advice: "入世而不染，出世而不弃，这是最高的修行。",
+            baseStats: [60, 50, 30, 80, 90, 40]
+        }
+    };
+
+    let currentQuestion = 0;
+    let userScores = {
+        intro: 0, empathy: 0, energy: 0, control: 0, 
+        adventure: 0, logic: 0, focus: 0, clarity: 0,
+        freedom: 0, connection: 0, order: 0
+    };
+    let finalChoice = "";
+
+    function startTest() {
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById('question-text').innerText = q.text;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        // Update Progress
+        const percent = ((currentQuestion) / questions.length) * 100;
+        document.getElementById('progress').style.width = percent + '%';
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn fade-in';
+            btn.style.animationDelay = index * 0.1 + 's';
+            btn.innerText = opt.text;
+            btn.onclick = () => handleAnswer(opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(option) {
+        // 记录分数
+        if (currentQuestion < questions.length - 1) {
+            for (let key in option.scores) {
+                userScores[key] += option.scores[key];
+            }
+        } else {
+            // 最后一题记录类型
+            finalChoice = option.type;
+        }
+
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            renderQuestion();
+        } else {
+            calculateResult();
+        }
+    }
+
+    function calculateResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        let resultKey = "Wilderness Walker"; // Default
+
+        // 简化的逻辑映射：基于最后一题(权重最大) + 前面的倾向
+        // 1. Freedom (松弛)
+        if (finalChoice === "Freedom") {
+            resultKey = userScores.intro > userScores.adventure ? "Wise Hermit" : "Wilderness Walker";
+        }
+        // 2. Power (极致)
+        else if (finalChoice === "Power") {
+            resultKey = "Peak Climber";
+        }
+        // 3. Love (连接)
+        else if (finalChoice === "Love") {
+            resultKey = userScores.control > userScores.freedom ? "Gentle Guardian" : "Soul Resonator";
+        }
+        // 4. Order (掌控)
+        else if (finalChoice === "Order") {
+            resultKey = "Order Architect";
+        }
+        // 5. Change (探索)
+        else if (finalChoice === "Change") {
+            resultKey = "Boundless Explorer";
+        }
+        // 6. Wisdom (通透)
+        else if (finalChoice === "Wisdom") {
+            resultKey = userScores.logic > userScores.empathy ? "Lucid Observer" : "Wise Hermit";
+        }
+
+        renderResultContent(resultKey);
+    }
+
+    function renderResultContent(key) {
+        const data = results[key];
+        document.getElementById('res-name').innerText = data.name;
+        document.getElementById('res-keywords').innerText = data.keywords;
+        document.getElementById('res-metaphor').innerText = data.metaphor;
+        document.getElementById('res-advice').innerText = data.advice;
+
+        // ECharts 渲染
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+        
+        // 动态调整数据：基础数据 + 用户微调
+        // 这里为了演示效果，直接使用预设的 BaseStats，
+        // 实际逻辑中可以将 userScores 的值 normalize 之后加进去
+        
+        const option = {
+            backgroundColor: 'transparent',
+            radar: {
+                indicator: [
+                    { name: '自由度', max: 100 },
+                    { name: '掌控力', max: 100 },
+                    { name: '共情力', max: 100 },
+                    { name: '专注度', max: 100 },
+                    { name: '内省力', max: 100 },
+                    { name: '冒险性', max: 100 }
+                ],
+                shape: 'circle',
+                splitNumber: 4,
+                axisName: {
+                    color: '#94a3b8'
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: ['rgba(255, 255, 255, 0.1)']
+                    }
+                },
+                splitArea: {
+                    show: false
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                }
+            },
+            series: [
+                {
+                    type: 'radar',
+                    data: [
+                        {
+                            value: data.baseStats,
+                            name: '当前状态',
+                            areaStyle: {
+                                color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [
+                                    { offset: 0, color: 'rgba(99, 102, 241, 0.1)' },
+                                    { offset: 1, color: 'rgba(99, 102, 241, 0.5)' }
+                                ])
+                            },
+                            lineStyle: {
+                                color: '#6366f1',
+                                width: 2
+                            },
+                            itemStyle: {
+                                color: '#818cf8'
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+
+        myChart.setOption(option);
+        
+        // 自适应窗口大小
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    }
+</script>
+</body>
+</html>
